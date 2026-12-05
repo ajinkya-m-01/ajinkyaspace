@@ -19,12 +19,12 @@ const services: Service[] = [
   { name: "PORTFOLIO WEBSITES", category: "Web Development", tags: ["CREATIVE", "MINIMAL", "MODERN", "INTERACTIVE"] },
   { name: "CUSTOM WEB APPLICATIONS", category: "Web Development", tags: ["SAAS", "DASHBOARDS", "REAL-TIME", "SCALABLE"] },
   { name: "ADMIN PANELS & DASHBOARDS", category: "Web Development", tags: ["ANALYTICS", "REPORTS", "USER MANAGEMENT", "DATA VISUALIZATION"] },
-  
+
   // Mobile App Development
   { name: "ANDROID APPS", category: "Mobile Development", tags: ["NATIVE", "PLAY STORE", "KOTLIN", "JAVA"] },
   { name: "IOS APPS", category: "Mobile Development", tags: ["SWIFT", "APP STORE", "OBJECTIVE-C", "NATIVE"] },
   { name: "CROSS-PLATFORM APPS (REACT NATIVE)", category: "Mobile Development", tags: ["REACT NATIVE", "IOS & ANDROID", "SINGLE CODEBASE", "FAST DEVELOPMENT"] },
-  
+
   // Features & Integrations
   { name: "SECURE LOGIN / SIGNUP", category: "Features & Integrations", tags: ["JWT", "OAUTH", "2FA", "SECURITY"] },
   { name: "ROLE-BASED ACCESS", category: "Features & Integrations", tags: ["RBAC", "PERMISSIONS", "USER ROLES", "ACCESS CONTROL"] },
@@ -62,7 +62,7 @@ const ServiceItem = ({ service, index }: ServiceItemProps) => {
         <motion.div
           className="absolute right-0 top-0 h-full w-1 bg-accent-lime overflow-hidden"
           initial={{ scaleY: 0, opacity: 0 }}
-          animate={{ 
+          animate={{
             scaleY: isHovered ? 1 : 0,
             opacity: isHovered ? 1 : 0
           }}
@@ -74,7 +74,7 @@ const ServiceItem = ({ service, index }: ServiceItemProps) => {
         <motion.div
           className="absolute right-4 top-0 h-full w-32 md:w-40 overflow-hidden pointer-events-none"
           initial={{ opacity: 0, x: 20 }}
-          animate={{ 
+          animate={{
             opacity: isHovered ? 1 : 0,
             x: isHovered ? 0 : 20
           }}
@@ -114,7 +114,7 @@ const Services = () => {
       <ScrollLine />
       <main className="relative relative bg-background min-h-screen">
         <Navigation />
-        
+
         {/* Hero Section */}
         <section className="min-h-[50vh] flex items-center justify-center px-6 md:px-12 lg:px-20 xl:px-32 pt-32 pb-12 bg-background">
           <div className="w-full max-w-screen-2xl mx-auto">
@@ -151,7 +151,7 @@ const Services = () => {
             {services.map((service, index) => (
               <ServiceItem key={service.name} service={service} index={index} />
             ))}
-            
+
             {/* Final border */}
             <div className="border-t border-foreground/10 mt-0" />
           </div>
@@ -168,7 +168,7 @@ const Services = () => {
               transition={{ duration: 0.8 }}>
               Ready to start your project?
             </motion.h2>
-            
+
             <motion.p
               className="text-base md:text-lg text-foreground/70 mb-12"
               initial={{ opacity: 0, y: 20 }}
@@ -190,9 +190,9 @@ const Services = () => {
               >
                 Get a Quote
               </a>
-              
+
               <a
-                href="mailto:ajinkyamehetre@email.com"
+                href="mailto:ajinkyamehetre@gmail.com"
                 className="inline-flex items-center justify-center px-8 py-4 border border-foreground/20 text-foreground text-base font-semibold hover:border-accent-lime hover:text-accent-lime transition-all duration-300"
               >
                 Email Me
