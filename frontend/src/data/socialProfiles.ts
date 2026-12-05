@@ -6,8 +6,17 @@ export interface SocialProfile {
   username: string;
   bio: string;
   avatar: string;
+  /** Optional wide header image (shown ~4:1). Platforms without one fall back to a gradient. */
+  banner?: string;
+  /** Shown under the name; falls back to `username` when omitted. */
+  headline?: string;
+  pronouns?: string;
+  verified?: boolean;
   location?: string;
   followers?: string;
+  connections?: string;
+  /** Overrides the link the card's button points to. */
+  profileUrl?: string;
   extraInfo?: string;
 }
 
@@ -19,11 +28,17 @@ export const socialProfiles: Record<string, Partial<Record<SocialPlatform, Socia
   "ajinkya-mhetre01": {
     linkedin: {
       name: "Ajinkya Mhetre",
-      username: "Full Stack Developer",
-      bio: "Open to work • Web Developer, Fresher and Full-stack Developer roles",
-      avatar: "https://media.licdn.com/dms/image/v2/D4D03AQHxHkVcyqg9wg/profile-displayphoto-shrink_400_400/profile-displayphoto-shrink_400_400/0/1699374415877?e=1742428800&v=beta&t=LdGYLBOXL9Efs8kQ6vlPVz8N9PKk5R5H_YLkGLOOmzU",
-      location: "Pune, Maharashtra, India",
-      followers: "1,438 followers • 500+ connections",
+      username: "linkedin.com/in/ajinkya-mhetre01",
+      headline: "Full Stack Developer",
+      pronouns: "He/Him",
+      verified: true,
+      bio: "",
+      avatar: "/images/linkedin-photo.png",
+      banner: "/images/linkedin-banner.jpeg",
+      location: "Pune, India",
+      followers: "2,277 followers",
+      connections: "500+ connections",
+      profileUrl: "https://www.linkedin.com/in/ajinkya-mhetre01/",
     },
   },
   

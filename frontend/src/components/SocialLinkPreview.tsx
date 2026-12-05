@@ -1,15 +1,40 @@
-import { useState, useRef, useEffect, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { ExternalLink, Loader2, User, MapPin, Link as LinkIcon, Users } from "lucide-react";
-import { getStoredProfile, SocialPlatform, SocialProfile } from "../data/socialProfiles";
+import {
+  FocusEvent,
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+  useTransform,
+  Variants,
+} from "framer-motion";
+import { ExternalLink, Loader2, MapPin, Link as LinkIcon, ShieldCheck } from "lucide-react";
+import { getStoredProfile, SocialPlatform } from "../data/socialProfiles";
+import { EASE } from "@/lib/motion";
 
 interface ProfileData {
   name: string;
   username: string;
   bio: string;
   avatar: string;
+  banner?: string;
+  headline?: string;
+  pronouns?: string;
+  verified?: boolean;
   location?: string;
   followers?: string;
+  connections?: string;
+  profileUrl?: string;
   platform: string;
 }
 
@@ -64,7 +89,7 @@ const platformStyles: Record<string, { gradient: string; accent: string; icon: s
   linkedin: {
     gradient: "from-[#0077B5] to-[#00A0DC]",
     accent: "#0077B5",
-    icon: "💼",
+    icon: "",
   },
   github: {
     gradient: "from-[#24292e] to-[#586069]",
@@ -88,16 +113,55 @@ const platformStyles: Record<string, { gradient: string; accent: string; icon: s
   },
 };
 
+// Open: fade + slide + scale on a spring, then children stagger in. Close: quick fade.
+const SPRING = { type: "spring" as const, stiffness: 260, damping: 24 };
+const SHIFT_SPRING = { stiffness: 260, damping: 28, mass: 0.6 };
+const TILT_SPRING = { stiffness: 180, damping: 22, mass: 0.4 };
+const MAX_TILT_DEG = 5; // pointer offset is in [-0.5, 0.5], so the card tilts at most ±2.5°
+const VIEWPORT_MARGIN = 8;
+
+const itemVariants: Variants = {
+  hidden: { opacity: 0, y: 8 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE } },
+};
+
+const photoVariants: Variants = {
+  hidden: { opacity: 0, scale: 0.6 },
+  visible: { opacity: 1, scale: 1, transition: { type: "spring", stiffness: 300, damping: 20 } },
+};
+
+const bannerImageVariants: Variants = {
+  hidden: { scale: 1.08 },
+  visible: { scale: 1, transition: { duration: 1.1, ease: EASE } },
+};
+
 const SocialLinkPreview = ({ href, label, children, className = "", position = "top" }: SocialLinkPreviewProps) => {
-  const [isHovering, setIsHovering] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const [isOpen, setIsOpen] = useState(false);
   const [profileData, setProfileData] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
+  const [bannerError, setBannerError] = useState(false);
+  const containerRef = useRef<HTMLSpanElement>(null);
   const linkRef = useRef<HTMLAnchorElement>(null);
-  const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const leaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const leaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pointerInsideRef = useRef(false);
+  const preloadedRef = useRef(false);
+  const cardId = useId();
+
+  // Tilt (mouse only) and viewport-clamp shift, both spring-driven.
+  const tiltX = useMotionValue(0);
+  const tiltY = useMotionValue(0);
+  const rotateX = useSpring(tiltX, TILT_SPRING);
+  const rotateY = useSpring(tiltY, TILT_SPRING);
+  const shiftTarget = useMotionValue(0);
+  const shiftX = useSpring(shiftTarget, SHIFT_SPRING);
+  const arrowX = useTransform(shiftX, (v) => -v); // cancels the shift so the arrow stays on the label
+  const tiltEnabled = !isTouchDevice && !reduceMotion;
 
   // Get initials from name
   const getInitials = (name: string) => {
@@ -109,9 +173,13 @@ const SocialLinkPreview = ({ href, label, children, className = "", position = "
       .slice(0, 2);
   };
 
-  // Detect touch device
+  // Touch = no hover capability. (Checking the media query, not "ontouchstart", so hybrid laptops keep hover.)
   useEffect(() => {
-    setIsTouchDevice("ontouchstart" in window || navigator.maxTouchPoints > 0);
+    const mq = window.matchMedia("(hover: none)");
+    const update = () => setIsTouchDevice(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
   }, []);
 
   // Fetch profile data
@@ -202,189 +270,436 @@ const SocialLinkPreview = ({ href, label, children, className = "", position = "
     }
   }, [href]);
 
-  const handleMouseEnter = () => {
-    if (isTouchDevice) return;
-    
-    // Clear any pending leave timeout
-    if (leaveTimeoutRef.current) {
-      clearTimeout(leaveTimeoutRef.current);
-      leaveTimeoutRef.current = null;
-    }
-
-    // Delay showing the preview to avoid flickering
-    hoverTimeoutRef.current = setTimeout(() => {
-      setIsHovering(true);
-      if (!profileData && !loading) {
-        fetchProfileData();
-      }
-    }, 200);
+  const clearTimers = () => {
+    if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    if (leaveTimeoutRef.current) clearTimeout(leaveTimeoutRef.current);
+    hoverTimeoutRef.current = null;
+    leaveTimeoutRef.current = null;
   };
 
-  const handleMouseLeave = () => {
+  // Warm the browser cache for the card images so the card opens without a flash.
+  const preloadImages = useCallback(() => {
+    if (preloadedRef.current) return;
+    const parsedUrl = parseProfileUrl(href);
+    const stored = parsedUrl && getStoredProfile(parsedUrl.username, parsedUrl.platform as SocialPlatform);
+    if (!stored) return;
+    preloadedRef.current = true;
+    [stored.avatar, stored.banner].forEach((src) => {
+      if (src) {
+        const img = new Image();
+        img.src = src;
+      }
+    });
+  }, [href]);
+
+  const openCard = useCallback(() => {
+    clearTimers();
+    setIsOpen(true);
+    if (!profileData && !loading) fetchProfileData();
+  }, [profileData, loading, fetchProfileData]);
+
+  const closeCard = useCallback(() => {
+    clearTimers();
+    setIsOpen(false);
+    tiltX.set(0);
+    tiltY.set(0);
+  }, [tiltX, tiltY]);
+
+  // Short delay so the pointer can travel between the label and the card.
+  const scheduleClose = () => {
+    if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    hoverTimeoutRef.current = null;
+    if (leaveTimeoutRef.current) clearTimeout(leaveTimeoutRef.current);
+    leaveTimeoutRef.current = setTimeout(closeCard, 150);
+  };
+
+  const handleLinkMouseEnter = () => {
     if (isTouchDevice) return;
+    pointerInsideRef.current = true;
+    preloadImages();
+    if (leaveTimeoutRef.current) clearTimeout(leaveTimeoutRef.current);
+    if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    // Small delay to avoid flicker when the pointer just passes over.
+    hoverTimeoutRef.current = setTimeout(openCard, 200);
+  };
 
-    // Clear pending hover timeout
-    if (hoverTimeoutRef.current) {
-      clearTimeout(hoverTimeoutRef.current);
-      hoverTimeoutRef.current = null;
-    }
-
-    // Delay hiding to allow moving to the card
-    leaveTimeoutRef.current = setTimeout(() => {
-      setIsHovering(false);
-    }, 150);
+  const handleLinkMouseLeave = () => {
+    if (isTouchDevice) return;
+    pointerInsideRef.current = false;
+    scheduleClose();
   };
 
   const handleCardMouseEnter = () => {
-    if (leaveTimeoutRef.current) {
-      clearTimeout(leaveTimeoutRef.current);
-      leaveTimeoutRef.current = null;
-    }
+    pointerInsideRef.current = true;
+    if (leaveTimeoutRef.current) clearTimeout(leaveTimeoutRef.current);
   };
 
   const handleCardMouseLeave = () => {
-    setIsHovering(false);
+    pointerInsideRef.current = false;
+    tiltX.set(0);
+    tiltY.set(0);
+    scheduleClose();
   };
 
-  // Cleanup timeouts
+  // Keyboard: open on focus (only :focus-visible, so a tap/click doesn't pre-empt tap-to-open).
+  const handleLinkFocus = (e: FocusEvent<HTMLAnchorElement>) => {
+    preloadImages();
+    if (e.currentTarget.matches(":focus-visible")) openCard();
+  };
+
+  const handleContainerBlur = (e: FocusEvent<HTMLSpanElement>) => {
+    const next = e.relatedTarget as Node | null;
+    if (next && containerRef.current?.contains(next)) return;
+    if (pointerInsideRef.current) return;
+    closeCard();
+  };
+
+  // Touch: the first tap opens the card, a second tap on the label follows the link.
+  const handleLinkClick = (e: ReactMouseEvent<HTMLAnchorElement>) => {
+    if (isTouchDevice && !isOpen) {
+      e.preventDefault();
+      preloadImages();
+      openCard();
+    }
+  };
+
+  // Tilt toward the cursor. Measured on the untilted wrapper so the maths doesn't feed back.
+  const handleCardPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!tiltEnabled || e.pointerType !== "mouse" || !wrapperRef.current) return;
+    const rect = wrapperRef.current.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width - 0.5;
+    const py = (e.clientY - rect.top) / rect.height - 0.5;
+    tiltY.set(Math.max(-0.5, Math.min(0.5, px)) * MAX_TILT_DEG);
+    tiltX.set(-Math.max(-0.5, Math.min(0.5, py)) * MAX_TILT_DEG);
+  };
+
+  // Esc closes (and returns focus to the label if it was inside the card).
   useEffect(() => {
-    return () => {
-      if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
-      if (leaveTimeoutRef.current) clearTimeout(leaveTimeoutRef.current);
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (containerRef.current?.contains(document.activeElement) && document.activeElement !== linkRef.current) {
+        linkRef.current?.focus({ preventScroll: true });
+      }
+      closeCard();
     };
-  }, []);
+    const onPointerDown = (e: PointerEvent) => {
+      if (!containerRef.current?.contains(e.target as Node)) closeCard();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [isOpen, closeCard]);
+
+  // Keep the card inside the viewport (top placement); the arrow counter-shifts to keep pointing at the label.
+  useLayoutEffect(() => {
+    if (!isOpen || position !== "top") return;
+    let first = true;
+    const measure = () => {
+      const link = linkRef.current;
+      const wrapper = wrapperRef.current;
+      if (!link || !wrapper) return;
+      const viewportWidth = document.documentElement.clientWidth;
+      const width = wrapper.offsetWidth;
+      const linkRect = link.getBoundingClientRect();
+      const desiredLeft = linkRect.left + linkRect.width / 2 - width / 2;
+      const clampedLeft = Math.min(Math.max(desiredLeft, VIEWPORT_MARGIN), viewportWidth - VIEWPORT_MARGIN - width);
+      const maxShift = width / 2 - 20; // arrow must stay on the card
+      const shift = Math.max(-maxShift, Math.min(maxShift, Math.round(clampedLeft - desiredLeft)));
+      shiftTarget.set(shift);
+      if (first) shiftX.jump(shift); // no slide on the opening frame
+      first = false;
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [isOpen, position, shiftTarget, shiftX]);
+
+  // Reset image error state whenever the profile changes.
+  useEffect(() => {
+    setAvatarError(false);
+    setBannerError(false);
+  }, [profileData]);
+
+  // Cleanup timeouts
+  useEffect(() => clearTimers, []);
 
   const parsed = parseProfileUrl(href);
   const platform = parsed?.platform || "default";
   const styles = platformStyles[platform] || platformStyles.github;
+  const isRight = position === "right";
+  const showBannerImage = !!profileData?.banner && !bannerError;
+  const stats = [profileData?.followers, profileData?.connections].filter(Boolean) as string[];
+  const subtitle = profileData?.headline ?? profileData?.username;
+
+  const cardVariants: Variants = {
+    hidden: { opacity: 0, y: isRight ? 0 : 12, x: isRight ? -12 : 0, scale: 0.96 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      x: 0,
+      scale: 1,
+      transition: { ...SPRING, opacity: { duration: 0.3, ease: EASE }, delayChildren: 0.08, staggerChildren: 0.05 },
+    },
+    exit: { opacity: 0, transition: { duration: 0.15, ease: "easeOut" } },
+  };
 
   return (
-    <span className="relative inline-block">
+    <span ref={containerRef} className="relative inline-block" onBlur={handleContainerBlur}>
       <a
         ref={linkRef}
         href={href}
         target="_blank"
         rel="noopener noreferrer"
         className={className}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? cardId : undefined}
+        onMouseEnter={handleLinkMouseEnter}
+        onMouseLeave={handleLinkMouseLeave}
+        onFocus={handleLinkFocus}
+        onClick={handleLinkClick}
       >
         {children}
       </a>
 
       <AnimatePresence>
-        {isHovering && !isTouchDevice && (
-          <motion.div
-            initial={{ opacity: 0, y: position === "top" ? 10 : 0, x: position === "right" ? -10 : 0, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, x: 0, scale: 1 }}
-            exit={{ opacity: 0, y: position === "top" ? 10 : 0, x: position === "right" ? -10 : 0, scale: 0.95 }}
-            transition={{ 
-              duration: 0.2, 
-              ease: [0.23, 1, 0.32, 1] 
-            }}
-            className={`absolute z-50 ${
-              position === "right" 
-                ? "left-full top-1/2 -translate-y-1/2 ml-3" 
-                : "bottom-full left-1/2 -translate-x-1/2 mb-3"
+        {isOpen && (
+          // Plain wrapper owns positioning (CSS transforms); the motion layers inside own the animation.
+          // Its padding bridges the gap to the label so the pointer never "falls off" in between.
+          <div
+            key="card"
+            ref={wrapperRef}
+            id={cardId}
+            role="dialog"
+            aria-label={`${label} profile preview`}
+            className={`absolute z-50 w-72 max-w-[92vw] ${
+              isRight
+                ? "left-full top-1/2 -translate-y-1/2 pl-3"
+                : "bottom-full left-1/2 -translate-x-1/2 pb-3"
             }`}
             onMouseEnter={handleCardMouseEnter}
-            onMouseLeave={handleCardMouseLeave}>
-            {/* Arrow pointer */}
-            <div className={`absolute w-4 h-4 rotate-45 bg-background border-border/30 ${
-              position === "right"
-                ? "-left-2 top-1/2 -translate-y-1/2 border-l border-b"
-                : "-bottom-2 left-1/2 -translate-x-1/2 border-r border-b"
-            }`} />
-            
-            <div className="relative w-72 bg-background rounded-xl shadow-2xl border border-border/30 overflow-hidden backdrop-blur-xl">
-              {/* Gradient header */}
-              <div className={`h-16 bg-gradient-to-r ${styles.gradient} relative overflow-hidden`}>
-                <div className="absolute inset-0 bg-black/10" />
-                <div className="absolute top-2 right-2 text-2xl opacity-80">{styles.icon}</div>
-              </div>
+            onMouseLeave={handleCardMouseLeave}
+            onPointerMove={handleCardPointerMove}
+          >
+            <motion.div style={{ x: shiftX }}>
+              <motion.div
+                variants={cardVariants}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                style={{
+                  rotateX: tiltEnabled ? rotateX : 0,
+                  rotateY: tiltEnabled ? rotateY : 0,
+                  transformPerspective: 900,
+                }}
+                className="group/card relative"
+              >
+                {/* Arrow pointer: sits on the label, springs with the viewport shift */}
+                <div
+                  className={`pointer-events-none absolute h-4 w-4 ${
+                    isRight ? "-left-2 top-1/2 -mt-2" : "-bottom-2 left-1/2 -ml-2"
+                  }`}
+                >
+                  <motion.div className="h-4 w-4" style={{ x: isRight ? 0 : arrowX }}>
+                    <div
+                      className={`h-4 w-4 rotate-45 bg-background border-border/30 ${
+                        isRight ? "border-l border-b" : "border-r border-b"
+                      }`}
+                    />
+                  </motion.div>
+                </div>
 
-              {/* Profile content */}
-              <div className="px-4 pb-4 -mt-6 relative">
-                {loading ? (
-                  <div className="flex flex-col items-center py-8">
-                    <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-                    <p className="text-xs text-muted-foreground mt-2">Loading profile...</p>
-                  </div>
-                ) : error ? (
-                  <div className="flex flex-col items-center py-6">
-                    <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-2">
-                      <LinkIcon className="w-5 h-5 text-muted-foreground" />
-                    </div>
-                    <p className="text-sm font-medium">{label}</p>
-                    <p className="text-xs text-muted-foreground mt-1">Click to visit profile</p>
-                  </div>
-                ) : profileData ? (
-                  <>
-                    {/* Avatar */}
-                    <div className="flex justify-start">
-                      {profileData.avatar && !avatarError ? (
-                        <img
-                          src={profileData.avatar}
-                          alt={profileData.name}
-                          className="w-14 h-14 rounded-full border-4 border-background shadow-lg object-cover bg-muted"
-                          onError={() => setAvatarError(true)}
+                {/* Hover glow (opacity only) */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 rounded-xl opacity-0 transition-opacity duration-500 group-hover/card:opacity-100"
+                  style={{
+                    boxShadow:
+                      "0 0 0 1px hsl(var(--accent-lime) / 0.4), 0 0 36px -6px hsl(var(--accent-lime) / 0.35)",
+                  }}
+                />
+
+                <div className="relative overflow-hidden rounded-xl border border-border/30 bg-background shadow-2xl backdrop-blur-xl">
+                  {/* Header: banner image, or the platform gradient as a fallback */}
+                  {showBannerImage ? (
+                    <div className="relative aspect-[4/1] w-full overflow-hidden bg-muted">
+                      <motion.img
+                        src={profileData!.banner}
+                        alt={`${profileData!.name} LinkedIn banner`}
+                        width={1400}
+                        height={350}
+                        loading="eager"
+                        decoding="async"
+                        className="h-full w-full object-cover"
+                        variants={bannerImageVariants}
+                        onError={() => setBannerError(true)}
+                      />
+                      {!reduceMotion && (
+                        <motion.div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0"
+                          style={{
+                            background:
+                              "linear-gradient(105deg, transparent 38%, rgba(255,255,255,0.22) 50%, transparent 62%)",
+                          }}
+                          initial={{ x: "-120%" }}
+                          animate={{ x: "120%" }}
+                          transition={{ duration: 0.9, delay: 0.4, ease: EASE }}
                         />
-                      ) : (
-                        <div 
-                          className={`w-14 h-14 rounded-full border-4 border-background shadow-lg flex items-center justify-center bg-gradient-to-br ${styles.gradient}`}
-                        >
-                          <span className="text-white font-semibold text-lg">
-                            {getInitials(profileData.name)}
-                          </span>
-                        </div>
                       )}
                     </div>
+                  ) : (
+                    <div className={`relative h-16 overflow-hidden bg-gradient-to-r ${styles.gradient}`}>
+                      <div className="absolute inset-0 bg-black/10" />
+                      {styles.icon && (
+                        <div className="absolute right-2 top-2 text-2xl opacity-80">{styles.icon}</div>
+                      )}
+                    </div>
+                  )}
 
-                    {/* Info */}
-                    <div className="mt-2">
-                      <h4 className="text-sm font-semibold text-foreground leading-tight">
-                        {profileData.name}
-                      </h4>
-                      <p className="text-xs text-muted-foreground">{profileData.username}</p>
-                      
-                      <p className="text-xs text-foreground/70 mt-2 line-clamp-2 leading-relaxed">
-                        {profileData.bio}
-                      </p>
-
-                      {/* Meta info */}
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-[11px] text-muted-foreground">
-                        {profileData.location && (
-                          <span className="flex items-center gap-1">
-                            <MapPin className="w-3 h-3 flex-shrink-0" />
-                            <span className="truncate">{profileData.location}</span>
-                          </span>
-                        )}
-                        {profileData.followers && (
-                          <span className="flex items-center gap-1">
-                            <Users className="w-3 h-3 flex-shrink-0" />
-                            <span>{profileData.followers}</span>
-                          </span>
-                        )}
+                  {/* Profile content */}
+                  <div className="relative px-4 pb-4">
+                    {loading ? (
+                      <div className="flex flex-col items-center py-8">
+                        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                        <p className="mt-2 text-xs text-muted-foreground">Loading profile...</p>
                       </div>
-                    </div>
+                    ) : error ? (
+                      <div className="flex flex-col items-center py-6">
+                        <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+                          <LinkIcon className="h-5 w-5 text-muted-foreground" />
+                        </div>
+                        <p className="text-sm font-medium">{label}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">Click to visit profile</p>
+                      </div>
+                    ) : profileData ? (
+                      <>
+                        {/* Avatar, overlapping the header */}
+                        <motion.div
+                          variants={photoVariants}
+                          whileHover={reduceMotion ? undefined : { scale: 1.06 }}
+                          className="group/photo relative -mt-8 h-16 w-16 rounded-full"
+                        >
+                          {profileData.avatar && !avatarError ? (
+                            <img
+                              src={profileData.avatar}
+                              alt={`${profileData.name} profile photo`}
+                              width={64}
+                              height={64}
+                              loading="eager"
+                              decoding="async"
+                              className="h-16 w-16 rounded-full border-4 border-background bg-muted object-cover shadow-lg"
+                              onError={() => setAvatarError(true)}
+                            />
+                          ) : (
+                            <div
+                              className={`flex h-16 w-16 items-center justify-center rounded-full border-4 border-background bg-gradient-to-br shadow-lg ${styles.gradient}`}
+                            >
+                              <span className="text-lg font-semibold text-white">
+                                {getInitials(profileData.name)}
+                              </span>
+                            </div>
+                          )}
+                          {/* One-off ring pulse when the card opens */}
+                          {!reduceMotion && (
+                            <motion.span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 rounded-full border-2 border-accent-lime"
+                              initial={{ opacity: 0, scale: 1 }}
+                              animate={{ opacity: [0, 0.7, 0], scale: [1, 1.12, 1.5] }}
+                              transition={{ duration: 0.9, delay: 0.45, ease: EASE }}
+                            />
+                          )}
+                          {/* Lime glow ring on hover (opacity only) */}
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 rounded-full opacity-0 transition-opacity duration-300 group-hover/photo:opacity-100"
+                            style={{
+                              boxShadow:
+                                "0 0 0 2px hsl(var(--accent-lime)), 0 0 18px hsl(var(--accent-lime) / 0.55)",
+                            }}
+                          />
+                        </motion.div>
 
-                    {/* View profile button */}
-                    <div className="mt-3 pt-3 border-t border-border/20">
-                      <a 
-                        href={href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-gradient-to-r ${styles.gradient} text-white text-xs font-medium hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200`}
-                      >
-                        <span>View {label} Profile</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    </div>
-                  </>
-                ) : null}
-              </div>
-            </div>
-          </motion.div>
+                        {/* Name, verified badge, pronouns */}
+                        <motion.div variants={itemVariants} className="mt-3 flex flex-wrap items-center gap-x-1.5">
+                          <h4 className="text-base font-semibold leading-tight text-foreground">
+                            {profileData.name}
+                          </h4>
+                          {profileData.verified && (
+                            <span role="img" aria-label="Verified" className="inline-flex">
+                              <ShieldCheck className="h-4 w-4 text-accent-lime" aria-hidden="true" />
+                            </span>
+                          )}
+                          {profileData.pronouns && (
+                            <span className="text-xs font-normal text-muted-foreground">
+                              · {profileData.pronouns}
+                            </span>
+                          )}
+                        </motion.div>
+
+                        {subtitle && (
+                          <motion.p variants={itemVariants} className="mt-0.5 text-sm text-foreground/80">
+                            {subtitle}
+                          </motion.p>
+                        )}
+
+                        {profileData.bio && (
+                          <motion.p
+                            variants={itemVariants}
+                            className="mt-2 line-clamp-2 text-xs leading-relaxed text-foreground/70"
+                          >
+                            {profileData.bio}
+                          </motion.p>
+                        )}
+
+                        {profileData.location && (
+                          <motion.p
+                            variants={itemVariants}
+                            className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"
+                          >
+                            <MapPin className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
+                            <span className="truncate">{profileData.location}</span>
+                          </motion.p>
+                        )}
+
+                        {stats.length > 0 && (
+                          <motion.p variants={itemVariants} className="mt-1.5 text-xs text-accent-lime">
+                            {stats.join(" · ")}
+                          </motion.p>
+                        )}
+
+                        {/* View profile button */}
+                        <motion.div variants={itemVariants} className="mt-4 border-t border-border/20 pt-4">
+                          <a
+                            href={profileData.profileUrl ?? href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="group/btn relative flex items-center justify-center gap-2 overflow-hidden rounded-lg border border-accent-lime/50 bg-accent-lime/10 px-4 py-2.5 text-xs font-medium text-accent-lime transition-[color,transform] duration-300 ease-out hover:text-background focus-visible:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.97]"
+                          >
+                            {/* Gradient slides across on hover/focus */}
+                            <span
+                              aria-hidden="true"
+                              className="absolute inset-0 -translate-x-full bg-gradient-to-r from-accent-lime via-[hsl(68_91%_72%)] to-accent-lime transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/btn:translate-x-0 group-focus-visible/btn:translate-x-0"
+                            />
+                            <span className="relative">View {label} Profile</span>
+                            <ExternalLink
+                              aria-hidden="true"
+                              className="relative h-3.5 w-3.5 transition-transform duration-300 ease-out group-hover/btn:-translate-y-0.5 group-hover/btn:translate-x-0.5 group-focus-visible/btn:-translate-y-0.5 group-focus-visible/btn:translate-x-0.5"
+                            />
+                          </a>
+                        </motion.div>
+                      </>
+                    ) : null}
+                  </div>
+                </div>
+              </motion.div>
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </span>
@@ -392,3 +707,4 @@ const SocialLinkPreview = ({ href, label, children, className = "", position = "
 };
 
 export default SocialLinkPreview;
+

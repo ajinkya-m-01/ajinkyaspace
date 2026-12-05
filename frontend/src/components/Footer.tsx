@@ -5,10 +5,19 @@ import WordReveal from "./WordReveal";
 import SocialLinkPreview from "./SocialLinkPreview";
 import { Mail, Download, ArrowUpRight } from "lucide-react";
 
+const formatIST = () =>
+  new Date().toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "Asia/Kolkata",
+  }) + " IST";
+
 const Footer = () => {
   const sectionRef = useRef<HTMLDivElement>(null);
   const robotRef = useRef<HTMLDivElement>(null);
-  const [localTime, setLocalTime] = useState("");
+  const [localTime, setLocalTime] = useState(formatIST);
+  const currentYear = new Date().getFullYear();
   const robotRotateX = useMotionValue(0);
   const robotRotateY = useMotionValue(0);
   
@@ -21,16 +30,7 @@ const Footer = () => {
   const nameOpacity = useTransform(scrollYProgress, [0, 0.5], [0, 1]);
 
   useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      const options: Intl.DateTimeFormatOptions = {
-        hour: "numeric",
-        minute: "2-digit",
-        hour12: true,
-        timeZone: "Asia/Kolkata"
-      };
-      setLocalTime(now.toLocaleTimeString("en-US", options) + " IST");
-    };
+    const updateTime = () => setLocalTime(formatIST());
     
     updateTime();
     const interval = setInterval(updateTime, 1000);
@@ -116,7 +116,7 @@ const Footer = () => {
         className="text-center px-4 pb-8 relative"
         style={{ scale: nameScale, opacity: nameOpacity }}
       >
-        <h2 className="text-giant text-foreground/5 font-megrim select-none relative">
+        <h2 className="text-giant text-foreground/5 select-none relative">
           AJINKYA
         </h2>
 
@@ -223,7 +223,7 @@ const Footer = () => {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
           
           <p className="text-editorial-xs text-muted-foreground">
-            © 2024 Ajinkya Mehetre • {localTime}
+            © {currentYear} Ajinkya Mehetre • {localTime}
           </p>
           
           <div className="flex items-center gap-6">

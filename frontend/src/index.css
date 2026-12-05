@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Righteous&family=Megrim&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -86,8 +84,7 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: 'Cabinet Grotesk', system-ui, -apple-system, sans-serif;
-    font-feature-settings: 'ss01' on, 'ss02' on;
+    font-family: 'Ubuntu', system-ui, -apple-system, sans-serif;
     letter-spacing: -0.02em;
   }
 
@@ -171,15 +168,6 @@
 }
 
 @layer utilities {
-  /* Font families */
-  .font-righteous {
-    font-family: 'Righteous', cursive;
-  }
-  
-  .font-megrim {
-    font-family: 'Megrim', cursive;
-  }
-  
   /* Editorial typography */
   .text-editorial-xl {
     @apply text-5xl md:text-7xl lg:text-8xl font-light tracking-tight leading-none;

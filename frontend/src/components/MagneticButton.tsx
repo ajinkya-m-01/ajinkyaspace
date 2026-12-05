@@ -1,4 +1,4 @@
-import { motion, useMotionValue, useSpring } from "framer-motion";
+import { motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
 import { useRef, ReactNode } from "react";
 
 interface MagneticButtonProps {
@@ -13,6 +13,7 @@ const MagneticButton = ({
   strength = 0.3
 }: MagneticButtonProps) => {
   const ref = useRef<HTMLDivElement>(null);
+  const reduceMotion = useReducedMotion();
   
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -22,7 +23,7 @@ const MagneticButton = ({
   const smoothY = useSpring(y, springConfig);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!ref.current) return;
+    if (!ref.current || reduceMotion) return;
     
     const rect = ref.current.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;

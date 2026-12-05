@@ -2,21 +2,7 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
 import SectionTransition from "./SectionTransition";
 import HorizontalWipe from "./HorizontalWipe";
-
-const experiences = [
-  {
-  role: "Technical Lead & Co-Founder",
-  company: "Atkind Pvt. Ltd.",
-  period: "2025 — Present",
-  description: "Leading technical architecture and development while co-founding the company, overseeing end-to-end product engineering, code quality, and delivery of scalable, production-ready web solutions."
-  },
-  {
-    role: "Junior Product Developer Intern",
-    company: "Vulnuris Security Solutions LLP",
-    period: "Nov 2025 — Jan 2026",
-    description: "Developed security-focused products and gained hands-on experience with full-stack development practices.",
-  },
-];
+import { experiences } from "@/data/experience";
 
 const Experience = () => {
   const sectionRef = useRef<HTMLDivElement>(null);
