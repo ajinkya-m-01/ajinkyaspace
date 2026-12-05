@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { forwardRef, useImperativeHandle, useRef } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { motion, useMotionValue } from "framer-motion";
 import type { Category, Skill } from "@/data/techStack";
@@ -18,8 +18,9 @@ interface CategoryCardProps {
   canHover: boolean;
 }
 
-const CategoryCard = ({ category, skills, index, wide, revealed, canHover }: CategoryCardProps) => {
+const CategoryCard = forwardRef<HTMLElement, CategoryCardProps>(({ category, skills, index, wide, revealed, canHover }, forwardedRef) => {
   const ref = useRef<HTMLElement>(null);
+  useImperativeHandle(forwardedRef, () => ref.current as HTMLElement);
   const x = useMotionValue(-SPOTLIGHT);
   const y = useMotionValue(-SPOTLIGHT);
   const featured = !!category.featured;
@@ -113,6 +114,7 @@ const CategoryCard = ({ category, skills, index, wide, revealed, canHover }: Cat
       </motion.ul>
     </motion.article>
   );
-};
+});
+CategoryCard.displayName = "CategoryCard";
 
 export default CategoryCard;

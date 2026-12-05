@@ -1,3 +1,4 @@
+import { SITE } from "@/lib/site";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
 import { Download, ArrowUpRight } from "lucide-react";
@@ -87,8 +88,8 @@ const Contact = () => {
               <MagneticButton strength={0.4}>
                 <motion.a
                   href="/resume.pdf"
-                  download="Ajinkya_Mehetre_Resume.pdf"
-                  className="inline-flex items-center gap-3 px-6 py-4 border border-foreground text-foreground hover:bg-foreground hover:text-background transition-all duration-300 group"
+                  download={`${SITE.name.replace(" ","_")}_Resume.pdf`}
+                  className="inline-flex items-center gap-3 rounded-full px-7 py-4 border border-foreground text-foreground hover:bg-foreground hover:text-background transition-all duration-300 group"
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}>
                   <Download className="w-4 h-4 group-hover:animate-bounce" />
@@ -106,7 +107,7 @@ const Contact = () => {
             <HorizontalWipe direction="right" className="w-full h-full">
               <ParallaxImage
                 src={portraitDark}
-                alt="Ajinkya Mehetre"
+                alt={SITE.name}
                 className="w-full h-full"
                 parallaxIntensity={0.1}
                 enableTilt={true}

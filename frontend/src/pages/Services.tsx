@@ -112,11 +112,11 @@ const Services = () => {
     <PageTransition>
       <CursorFollower />
       <ScrollLine />
-      <main className="relative relative bg-background min-h-screen">
+      <main className="relative relative bg-background min-h-app">
         <Navigation />
 
         {/* Hero Section */}
-        <section className="min-h-[50vh] flex items-center justify-center px-6 md:px-12 lg:px-20 xl:px-32 pt-32 pb-12 bg-background">
+        <section className="min-h-[50svh] flex items-center justify-center px-6 md:px-12 lg:px-20 xl:px-32 pt-32 pb-12 bg-background">
           <div className="w-full max-w-screen-2xl mx-auto">
             <motion.p
               className="text-xs md:text-sm uppercase tracking-wider text-accent-lime mb-4"
@@ -186,14 +186,14 @@ const Services = () => {
               transition={{ duration: 0.8, delay: 0.4 }}>
               <a
                 href="/contact"
-                className="inline-flex items-center justify-center px-8 py-4 bg-foreground text-background text-base font-semibold hover:bg-accent-lime hover:text-foreground transition-all duration-300"
+                className="inline-flex items-center justify-center rounded-full px-8 py-4 bg-foreground text-background text-base font-semibold hover:bg-accent-lime hover:text-foreground transition-all duration-300"
               >
                 Get a Quote
               </a>
 
               <a
                 href="mailto:ajinkyamehetre@gmail.com"
-                className="inline-flex items-center justify-center px-8 py-4 border border-foreground/20 text-foreground text-base font-semibold hover:border-accent-lime hover:text-accent-lime transition-all duration-300"
+                className="inline-flex items-center justify-center rounded-full px-8 py-4 border border-foreground/20 text-foreground text-base font-semibold hover:border-accent-lime hover:text-accent-lime transition-all duration-300"
               >
                 Email Me
               </a>

@@ -1,7 +1,9 @@
+import { SITE } from "@/lib/site";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
 import portraitSeated from "@/assets/portrait-seated.jpg";
 import WordReveal from "./WordReveal";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const About = () => {
   const sectionRef = useRef<HTMLDivElement>(null);
@@ -11,8 +13,9 @@ const About = () => {
     offset: ["start end", "end start"]
   });
   
-  const imageY = useTransform(scrollYProgress, [0, 1], [100, -100]);
-  const imageScale = useTransform(scrollYProgress, [0, 0.5, 1], [0.9, 1, 1.05]);
+  const isMobile = useIsMobile();
+  const imageY = useTransform(scrollYProgress, [0, 1], isMobile ? [0, 0] : [100, -100]);
+  const imageScale = useTransform(scrollYProgress, [0, 0.5, 1], isMobile ? [1, 1, 1] : [0.9, 1, 1.05]);
 
   return (
     <section ref={sectionRef} className="relative bg-secondary overflow-hidden">
@@ -38,7 +41,9 @@ const About = () => {
         >
           <img
             src={portraitSeated}
-            alt="Ajinkya Mehetre"
+            alt={SITE.name}
+            width={1024}
+            height={1024}
             loading="lazy"
             decoding="async"
             className="w-full h-auto object-contain grayscale"

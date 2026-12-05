@@ -39,7 +39,7 @@ const TechStack = () => {
       <section
         id="tech-stack"
         aria-labelledby="tech-stack-title"
-        className="relative bg-background px-6 py-20 md:px-12 md:py-32 lg:px-20 xl:px-32"
+        className="relative bg-background px-5 py-20 md:px-12 md:py-32 lg:px-20 xl:px-32"
       >
         {/* Ambient lime glow (static, clipped to the section) */}
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">

@@ -23,7 +23,7 @@ const MagneticButton = ({
   const smoothY = useSpring(y, springConfig);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!ref.current || reduceMotion) return;
+    if (!ref.current || reduceMotion || e.nativeEvent instanceof PointerEvent && e.nativeEvent.pointerType !== "mouse") return;
     
     const rect = ref.current.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;

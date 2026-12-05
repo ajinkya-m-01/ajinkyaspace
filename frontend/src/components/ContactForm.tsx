@@ -100,7 +100,7 @@ const validate = (v: Values): Errors => {
 };
 
 const controlBase =
-  "w-full rounded-2xl px-5 py-4 text-[15px] text-foreground placeholder:text-foreground/35 outline-none " +
+  "w-full rounded-2xl px-4 sm:px-5 py-3.5 min-h-[3.25rem] text-base scroll-mt-28 text-foreground placeholder:text-foreground/35 outline-none " +
   "border bg-transparent bg-gradient-to-b from-foreground/[0.07] to-foreground/[0.03] backdrop-blur-md " +
   "shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06),0_8px_24px_-12px_rgba(0,0,0,0.6)] " +
   "transition-all duration-300 ease-out focus:from-foreground/[0.09] focus:to-foreground/[0.05] focus:-translate-y-0.5";
@@ -174,6 +174,13 @@ const ContactForm = () => {
     if (status === "error") setStatus("idle");
   };
 
+  // Keep the focused field clear of the on-screen keyboard.
+  const handleFocus = (e: FocusEvent<ControlElement>) => {
+    if (!window.matchMedia("(pointer: coarse)").matches) return;
+    const el = e.target;
+    window.setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 320);
+  };
+
   const handleBlur = (e: FocusEvent<ControlElement>) => {
     const { name } = e.target;
     setTouched((prev) => ({ ...prev, [name]: true }));
@@ -188,6 +195,7 @@ const ContactForm = () => {
       value: values[name],
       onChange: handleChange,
       onBlur: handleBlur,
+      onFocus: handleFocus,
       required: true,
       "aria-required": true as const,
       "aria-invalid": error ? (true as const) : undefined,
@@ -261,7 +269,7 @@ const ContactForm = () => {
     >
       <Item>
         <Field id="fullName" label="Full Name" error={visibleError("fullName")}>
-          <input {...controlProps("fullName")} type="text" autoComplete="name" placeholder="John Doe" />
+          <input {...controlProps("fullName")} type="text" autoComplete="name" autoCapitalize="words" enterKeyHint="next" spellCheck={false} placeholder="John Doe" />
         </Field>
       </Item>
 
@@ -272,6 +280,10 @@ const ContactForm = () => {
             type="email"
             inputMode="email"
             autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="next"
             placeholder="john@example.com"
           />
         </Field>
@@ -305,7 +317,7 @@ const ContactForm = () => {
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.5, ease: EASE }}
           >
-            <fieldset className="space-y-1 rounded-3xl border border-accent-lime/20 bg-gradient-to-br from-accent-lime/[0.08] to-transparent p-6 shadow-[0_20px_50px_-25px_hsl(var(--accent-lime)/0.35)] backdrop-blur-md">
+            <fieldset className="space-y-1 rounded-3xl border border-accent-lime/20 bg-gradient-to-br from-accent-lime/[0.08] to-transparent p-4 sm:p-6 shadow-[0_20px_50px_-25px_hsl(var(--accent-lime)/0.35)] backdrop-blur-md">
               <legend className="sr-only">Project details</legend>
               <h3 className="mb-4 text-lg font-medium text-foreground" aria-hidden="true">
                 Project Details
@@ -383,6 +395,7 @@ const ContactForm = () => {
           <textarea
             {...controlProps("message", "message-count")}
             rows={6}
+            enterKeyHint="enter"
             maxLength={MESSAGE_MAX}
             placeholder="Tell me about your project or enquiry..."
             className={cn(controlBase, visibleError("message") ? controlInvalid : controlValid, "resize-none leading-relaxed")}
@@ -390,7 +403,7 @@ const ContactForm = () => {
         </Field>
       </Item>
 
-      <Item className="md:col-span-2">
+      <Item className="md:col-span-2 max-md:sticky max-md:bottom-0 max-md:z-20 max-md:-mx-1 max-md:bg-gradient-to-t max-md:from-background max-md:via-background/95 max-md:to-transparent max-md:px-1 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:pt-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <MagneticButton strength={0.25} className="w-full sm:w-auto">
             <motion.button

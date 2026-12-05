@@ -10,7 +10,7 @@ const ScrollLine = () => {
   const circleOpacity = useTransform(scrollYProgress, [0, 0.05, 0.95, 1], [0, 1, 1, 0]);
 
   return (
-    <div className="fixed left-8 md:left-12 top-0 h-screen w-px z-40 pointer-events-none hidden md:block">
+    <div className="fixed left-8 md:left-12 inset-y-0 w-px z-40 pointer-events-none hidden md:block">
       <svg
         className="absolute top-0 left-0 w-8 h-full overflow-visible"
         viewBox="0 0 30 1000"

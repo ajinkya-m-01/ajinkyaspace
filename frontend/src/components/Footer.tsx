@@ -1,3 +1,4 @@
+import { SITE } from "@/lib/site";
 import { motion, useScroll, useTransform, useMotionValue } from "framer-motion";
 import { useRef, useEffect, useState } from "react";
 import MagneticButton from "./MagneticButton";
@@ -33,12 +34,13 @@ const Footer = () => {
     const updateTime = () => setLocalTime(formatIST());
 
     updateTime();
-    const interval = setInterval(updateTime, 1000);
+    const interval = setInterval(updateTime, 15000);
     return () => clearInterval(interval);
   }, []);
 
   // Robot cursor tracking — uses motion values to avoid React re-renders
   useEffect(() => {
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
     const handleMouseMove = (e: MouseEvent) => {
       if (robotRef.current) {
         const robot = robotRef.current.getBoundingClientRect();
@@ -91,7 +93,7 @@ const Footer = () => {
           <MagneticButton>
             <a
               href="mailto:ajinkyamehetre@gmail.com"
-              className="inline-flex items-center gap-3 px-8 py-4 bg-accent-lime text-background font-medium hover:scale-105 transition-transform duration-300"
+              className="inline-flex min-h-12 max-w-full items-center justify-center gap-3 rounded-full px-5 sm:px-8 py-3.5 sm:py-4 bg-accent-lime text-background font-medium text-[clamp(0.8rem,3.8vw,1rem)] whitespace-nowrap hover:scale-105 transition-[transform,box-shadow] duration-300 shadow-[0_10px_30px_-10px_hsl(var(--accent-lime)/0.55)] hover:shadow-[0_14px_36px_-10px_hsl(var(--accent-lime)/0.7)]"
             >
               <Mail className="w-5 h-5" />
               <span>ajinkyamehetre@gmail.com</span>
@@ -102,7 +104,7 @@ const Footer = () => {
             <a
               href="/resume.pdf"
               download
-              className="inline-flex items-center gap-3 px-8 py-4 border border-foreground/30 text-foreground btn-invert"
+              className="inline-flex min-h-12 items-center justify-center gap-3 rounded-full px-6 sm:px-8 py-3.5 sm:py-4 border border-foreground/30 text-foreground btn-invert"
             >
               <Download className="w-5 h-5" />
               <span>Download Resume</span>
@@ -231,17 +233,17 @@ const Footer = () => {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
 
           <p className="text-editorial-xs text-muted-foreground">
-            © {currentYear} Ajinkya Mehetre • {localTime}
+            © {currentYear} {SITE.name} • {localTime}
           </p>
 
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center justify-center gap-1 sm:gap-4">
             {socials.map((link) => (
               <SocialLinkPreview
                 key={link.label}
                 href={link.href}
                 label={link.label}
               >
-                <span className="text-editorial-xs text-muted-foreground hover:text-foreground underline-animate transition-colors duration-300 cursor-pointer">
+                <span className="inline-flex min-h-11 items-center px-3 text-editorial-xs text-muted-foreground hover:text-foreground underline-animate transition-colors duration-300 cursor-pointer">
                   {link.label}
                 </span>
               </SocialLinkPreview>
@@ -250,7 +252,7 @@ const Footer = () => {
 
           <button
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="flex items-center gap-2 text-editorial-xs text-muted-foreground hover:text-foreground transition-colors duration-300"
+            className="flex min-h-11 items-center gap-2 px-3 text-editorial-xs text-muted-foreground hover:text-foreground transition-colors duration-300"
           >
             <span>Back to top</span>
             <ArrowUpRight className="w-4 h-4 -rotate-45" />

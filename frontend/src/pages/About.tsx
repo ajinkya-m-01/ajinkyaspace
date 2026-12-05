@@ -93,7 +93,7 @@ const About = () => {
         <Navigation />
 
         {/* ── HERO ── */}
-        <section className="relative min-h-screen flex items-center overflow-hidden bg-background">
+        <section className="relative min-h-app flex items-center overflow-hidden bg-background">
           {/* Full page background photo */}
           <div className="absolute inset-0 z-0">
             <div className="absolute right-0 top-1/2 -translate-y-1/2 w-[600px] h-[700px] bg-accent-lime/8 blur-[100px] pointer-events-none z-10" />
@@ -109,7 +109,7 @@ const About = () => {
           <motion.div style={{ x: orb2X, y: orb2Y }} className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] rounded-full bg-purple-500/6 blur-[100px] pointer-events-none" />
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full bg-accent-lime/3 blur-[180px] pointer-events-none" />
 
-          <div className="relative w-full min-h-screen flex items-center z-10">
+          <div className="relative w-full min-h-app flex items-center z-10">
 
             {/* LEFT */}
             <motion.div className="flex flex-col justify-center space-y-6 md:space-y-8 px-6 md:px-16 lg:px-20 xl:px-24 pt-28 pb-16 max-w-2xl w-full"

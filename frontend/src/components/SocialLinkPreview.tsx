@@ -43,7 +43,7 @@ interface SocialLinkPreviewProps {
   label: string;
   children: React.ReactNode;
   className?: string;
-  position?: "top" | "right";
+  position?: "top" | "right" | "left";
 }
 
 // Extract platform and username from URL
@@ -161,6 +161,9 @@ const SocialLinkPreview = ({ href, label, children, className = "", position = "
   const shiftTarget = useMotionValue(0);
   const shiftX = useSpring(shiftTarget, SHIFT_SPRING);
   const arrowX = useTransform(shiftX, (v) => -v); // cancels the shift so the arrow stays on the label
+  const shiftYTarget = useMotionValue(0);
+  const shiftY = useSpring(shiftYTarget, SHIFT_SPRING);
+  const arrowY = useTransform(shiftY, (v) => -v);
   const tiltEnabled = !isTouchDevice && !reduceMotion;
 
   // Get initials from name
@@ -394,29 +397,33 @@ const SocialLinkPreview = ({ href, label, children, className = "", position = "
     };
   }, [isOpen, closeCard]);
 
-  // Keep the card inside the viewport (top placement); the arrow counter-shifts to keep pointing at the label.
+  // Keep the card inside the viewport; the arrow counter-shifts to keep pointing at the label.
+  // "top" clamps horizontally, "left"/"right" clamp vertically.
   useLayoutEffect(() => {
-    if (!isOpen || position !== "top") return;
+    if (!isOpen) return;
+    const vertical = position !== "top";
     let first = true;
     const measure = () => {
       const link = linkRef.current;
       const wrapper = wrapperRef.current;
       if (!link || !wrapper) return;
-      const viewportWidth = document.documentElement.clientWidth;
-      const width = wrapper.offsetWidth;
       const linkRect = link.getBoundingClientRect();
-      const desiredLeft = linkRect.left + linkRect.width / 2 - width / 2;
-      const clampedLeft = Math.min(Math.max(desiredLeft, VIEWPORT_MARGIN), viewportWidth - VIEWPORT_MARGIN - width);
-      const maxShift = width / 2 - 20; // arrow must stay on the card
-      const shift = Math.max(-maxShift, Math.min(maxShift, Math.round(clampedLeft - desiredLeft)));
-      shiftTarget.set(shift);
-      if (first) shiftX.jump(shift); // no slide on the opening frame
+      const viewport = vertical ? document.documentElement.clientHeight : document.documentElement.clientWidth;
+      const size = vertical ? wrapper.offsetHeight : wrapper.offsetWidth;
+      const center = vertical ? linkRect.top + linkRect.height / 2 : linkRect.left + linkRect.width / 2;
+      const desired = center - size / 2;
+      const clamped = Math.min(Math.max(desired, VIEWPORT_MARGIN), viewport - VIEWPORT_MARGIN - size);
+      const maxShift = size / 2 - 24; // arrow must stay on the card
+      const shift = Math.max(-maxShift, Math.min(maxShift, Math.round(clamped - desired)));
+      const [target, spring] = vertical ? [shiftYTarget, shiftY] : [shiftTarget, shiftX];
+      target.set(shift);
+      if (first) spring.jump(shift); // no slide on the opening frame
       first = false;
     };
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [isOpen, position, shiftTarget, shiftX]);
+  }, [isOpen, position, shiftTarget, shiftX, shiftYTarget, shiftY]);
 
   // Reset image error state whenever the profile changes.
   useEffect(() => {
@@ -431,12 +438,14 @@ const SocialLinkPreview = ({ href, label, children, className = "", position = "
   const platform = parsed?.platform || "default";
   const styles = platformStyles[platform] || platformStyles.github;
   const isRight = position === "right";
+  const isLeft = position === "left";
+  const isSide = isRight || isLeft;
   const showBannerImage = !!profileData?.banner && !bannerError;
   const stats = [profileData?.followers, profileData?.connections].filter(Boolean) as string[];
   const subtitle = profileData?.headline ?? profileData?.username;
 
   const cardVariants: Variants = {
-    hidden: { opacity: 0, y: isRight ? 0 : 12, x: isRight ? -12 : 0, scale: 0.96 },
+    hidden: { opacity: 0, y: isSide ? 0 : 12, x: isRight ? -12 : isLeft ? 12 : 0, scale: 0.96 },
     visible: {
       opacity: 1,
       y: 0,
@@ -479,13 +488,15 @@ const SocialLinkPreview = ({ href, label, children, className = "", position = "
             className={`absolute z-50 w-72 max-w-[92vw] ${
               isRight
                 ? "left-full top-1/2 -translate-y-1/2 pl-3"
-                : "bottom-full left-1/2 -translate-x-1/2 pb-3"
+                : isLeft
+                  ? "right-full top-1/2 -translate-y-1/2 pr-3"
+                  : "bottom-full left-1/2 -translate-x-1/2 pb-3"
             }`}
             onMouseEnter={handleCardMouseEnter}
             onMouseLeave={handleCardMouseLeave}
             onPointerMove={handleCardPointerMove}
           >
-            <motion.div style={{ x: shiftX }}>
+            <motion.div style={{ x: shiftX, y: shiftY }}>
               <motion.div
                 variants={cardVariants}
                 initial="hidden"
@@ -501,13 +512,13 @@ const SocialLinkPreview = ({ href, label, children, className = "", position = "
                 {/* Arrow pointer: sits on the label, springs with the viewport shift */}
                 <div
                   className={`pointer-events-none absolute h-4 w-4 ${
-                    isRight ? "-left-2 top-1/2 -mt-2" : "-bottom-2 left-1/2 -ml-2"
+                    isRight ? "-left-2 top-1/2 -mt-2" : isLeft ? "-right-2 top-1/2 -mt-2" : "-bottom-2 left-1/2 -ml-2"
                   }`}
                 >
-                  <motion.div className="h-4 w-4" style={{ x: isRight ? 0 : arrowX }}>
+                  <motion.div className="h-4 w-4" style={{ x: isSide ? 0 : arrowX, y: isSide ? arrowY : 0 }}>
                     <div
                       className={`h-4 w-4 rotate-45 bg-background border-border/30 ${
-                        isRight ? "border-l border-b" : "border-r border-b"
+                        isRight ? "border-l border-b" : isLeft ? "border-t border-r" : "border-r border-b"
                       }`}
                     />
                   </motion.div>
@@ -679,12 +690,12 @@ const SocialLinkPreview = ({ href, label, children, className = "", position = "
                             href={profileData.profileUrl ?? href}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="group/btn relative flex items-center justify-center gap-2 overflow-hidden rounded-lg border border-accent-lime/50 bg-accent-lime/10 px-4 py-2.5 text-xs font-medium text-accent-lime transition-[color,transform] duration-300 ease-out hover:text-background focus-visible:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.97]"
+                            className="group/btn relative flex items-center justify-center gap-2 overflow-hidden min-h-11 rounded-lg border border-accent-lime/50 bg-accent-lime/10 px-4 py-2.5 text-sm font-medium text-accent-lime transition-[color,transform] duration-300 ease-out hover:text-background focus-visible:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-lime focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.97]"
                           >
                             {/* Gradient slides across on hover/focus */}
                             <span
                               aria-hidden="true"
-                              className="absolute inset-0 -translate-x-full bg-gradient-to-r from-accent-lime via-[hsl(68_91%_72%)] to-accent-lime transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/btn:translate-x-0 group-focus-visible/btn:translate-x-0"
+                              className="absolute inset-0 -translate-x-full bg-gradient-to-r from-accent-lime via-[hsl(68_91%_72%)] to-accent-lime transition-transform duration-500 ease-smooth group-hover/btn:translate-x-0 group-focus-visible/btn:translate-x-0"
                             />
                             <span className="relative">View {label} Profile</span>
                             <ExternalLink

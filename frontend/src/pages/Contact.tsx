@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { motion } from "framer-motion";
+import { useLocation } from "react-router-dom";
 import PageTransition from "@/components/PageTransition";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
@@ -8,6 +10,17 @@ import ContactForm from "@/components/ContactForm";
 import { EASE } from "@/lib/motion";
 
 const Contact = () => {
+  const { hash } = useLocation();
+
+  // Arriving via "Let's Talk" (/contact#contact-form): scroll to the form once the page has mounted.
+  useEffect(() => {
+    if (!hash) return;
+    const id = window.setTimeout(() => {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 350);
+    return () => window.clearTimeout(id);
+  }, [hash]);
+
   return (
     <PageTransition>
       <CursorFollower />
@@ -16,7 +29,7 @@ const Contact = () => {
         <Navigation />
         
         {/* Hero Section */}
-        <section className="min-h-[50vh] flex items-center justify-center px-6 md:px-12 lg:px-20 xl:px-32 pt-32 pb-12 bg-background">
+        <section className="min-h-[50svh] flex items-center justify-center px-6 md:px-12 lg:px-20 xl:px-32 pt-32 pb-12 bg-background">
           <div className="w-full max-w-screen-xl mx-auto text-center">
             <motion.p
               className="text-xs md:text-sm uppercase tracking-wider text-accent-lime mb-4"
@@ -45,7 +58,7 @@ const Contact = () => {
         </section>
 
         {/* Contact Form Section */}
-        <section className="py-12 md:py-20 px-6 md:px-12 lg:px-20 xl:px-32 bg-background">
+        <section id="contact-form" className="py-12 md:py-20 px-6 md:px-12 lg:px-20 xl:px-32 bg-background">
           <div className="w-full max-w-3xl mx-auto">
             <ContactForm />
           </div>

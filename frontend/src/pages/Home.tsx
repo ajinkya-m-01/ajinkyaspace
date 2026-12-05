@@ -14,7 +14,7 @@ const Home = () => {
     <PageTransition>
       <CursorFollower />
       <ScrollLine />
-      <main className="relative relative">
+      <main id="main-content" tabIndex={-1} className="relative focus:outline-none">
         <Navigation />
         <Hero />
         <div id="about">

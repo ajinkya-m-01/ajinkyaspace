@@ -45,7 +45,7 @@ const MagneticTab = ({ label, active, magnetic, onSelect }: MagneticTabProps) =>
         style={{ x: sx, y: sy }}
         whileTap={{ scale: 0.95 }}
         className={cn(
-          "relative whitespace-nowrap rounded-md px-3.5 py-2.5 text-sm font-medium outline-none transition-colors duration-300 md:px-4",
+          "relative min-h-11 whitespace-nowrap rounded-md px-3.5 py-2.5 text-sm font-medium outline-none transition-colors duration-300 md:px-4",
           "focus-visible:ring-2 focus-visible:ring-accent-lime/60",
           active ? "text-foreground" : "text-foreground/55 hover:text-foreground",
         )}

@@ -91,7 +91,7 @@ const ExperienceTimeline = () => {
         <div ref={timelineRef} className="relative">
           {/* Curved SVG path, drawn as the page scrolls */}
           <svg
-            className="absolute left-0 md:left-1/2 md:-translate-x-1/2 top-0 h-full w-20 md:w-32"
+            className="absolute left-1/2 top-0 hidden h-full w-32 -translate-x-1/2 md:block"
             viewBox="0 0 100 800"
             preserveAspectRatio="none"
             fill="none"
@@ -111,8 +111,13 @@ const ExperienceTimeline = () => {
             />
           </svg>
 
+          {/* Mobile: straight line on the left */}
+          <div aria-hidden="true" className="absolute left-[7px] top-0 h-full w-0.5 bg-foreground/10 md:hidden">
+            <motion.div className="h-full w-full origin-top bg-accent-lime" style={{ scaleY: reduceMotion ? 1 : pathLength }} />
+          </div>
+
           {/* Experience items */}
-          <ol className="relative space-y-16 md:space-y-24 pl-24 md:pl-0 list-none">
+          <ol className="relative space-y-12 md:space-y-24 pl-9 md:pl-0 list-none">
             {experiences.map((exp, index) => {
               const isVisible = reduceMotion || index < revealed;
               return (
@@ -125,7 +130,7 @@ const ExperienceTimeline = () => {
                 >
                   {/* Dot on timeline */}
                   <motion.div
-                    className={`absolute top-2 w-4 h-4 rounded-full bg-foreground ${index % 2 === 0 ? "md:-left-8 left-[-5rem]" : "md:left-auto md:-right-8 left-[-5rem]"}`}
+                    className={`absolute top-2 w-4 h-4 rounded-full bg-foreground ${index % 2 === 0 ? "md:-left-8 -left-9" : "md:left-auto md:-right-8 -left-9"}`}
                     initial={false}
                     animate={{ scale: isVisible ? 1 : 0, opacity: isVisible ? 1 : 0 }}
                     transition={{ duration: 0.5, ease: EASE }}

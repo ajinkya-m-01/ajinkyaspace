@@ -80,12 +80,17 @@
 
   html {
     scroll-behavior: smooth;
+    /* Keep anchored sections clear of the floating navbar */
+    scroll-padding-top: 6rem;
   }
 
   body {
     @apply bg-background text-foreground antialiased;
     font-family: 'Ubuntu', system-ui, -apple-system, sans-serif;
     letter-spacing: -0.02em;
+    /* viewport-fit=cover: keep content out of landscape notches */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
   }
 
   ::selection {
@@ -182,11 +187,18 @@
   }
 
   .text-editorial-sm {
-    @apply text-sm md:text-base font-light tracking-wide leading-relaxed;
+    @apply text-base font-light tracking-wide leading-relaxed;
   }
 
   .text-editorial-xs {
     @apply text-xs font-medium tracking-widest uppercase;
+  }
+
+  /* Full-height sections that respect mobile browser toolbars: vh fallback → svh → dvh */
+  .min-h-app {
+    min-height: 100vh;
+    min-height: 100svh;
+    min-height: 100dvh;
   }
 
   /* Giant display text for footer */
@@ -469,4 +481,72 @@
   width: 40%;
   background: linear-gradient(90deg, transparent, #a3e635, #a3e635, transparent);
   animation: topbar 1.8s ease-in-out infinite;
+}
+
+/* Skeleton shimmer: a translating highlight (compositor-only), host must be overflow-hidden */
+@keyframes shimmerSlide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+.shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: hsl(var(--foreground) / 0.05);
+}
+.shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, hsl(var(--foreground) / 0.07), transparent);
+  animation: shimmerSlide 1.6s infinite linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shimmer::after { animation: none; }
+}
+
+/* Hide scrollbars on horizontally scrolling tab rows */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+
+/* ───────── Mobile / touch layer ───────── */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { overflow-x: clip; -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, h4 { text-wrap: balance; overflow-wrap: break-word; }
+p, li { text-wrap: pretty; overflow-wrap: break-word; }
+a, button, [role="button"], summary, label { touch-action: manipulation; }
+img, svg, video { max-width: 100%; }
+
+/* Tap feedback on touch devices */
+@media (hover: none) {
+  :where(a, button, [role="button"]):active { opacity: 0.8; transition: opacity 80ms; }
+  .btn-invert:active { transform: scale(0.97); }
+}
+
+/* Hover-only effects stay on real pointers */
+@media not all and (hover: hover) and (pointer: fine) {
+  .btn-invert:hover, .hover-lift:hover, .img-zoom:hover, .card-3d:hover { transform: none; box-shadow: none; }
+  .underline-animate:hover::after, .link-underline:hover::after { transform: scaleX(0); }
+  .project-card:hover .project-overlay { opacity: 0; }
+}
+
+/* Phones: inputs >=16px (no iOS zoom), no heavy blur, lighter motion, no fixed-attachment */
+@media (max-width: 767px) {
+  input, select, textarea { font-size: 16px !important; }
+  [class*="backdrop-blur"], .glass { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  [class*="blur-["] { display: none !important; }
+  [class*="shadow-2xl"] { box-shadow: 0 8px 24px -8px rgba(0,0,0,0.6) !important; }
+  * { background-attachment: scroll !important; }
+  .animate-ticker { animation-duration: 25s; will-change: transform; }
+  .noise-overlay::before { display: none; }
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -4,7 +4,7 @@ import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import CursorFollower from "@/components/CursorFollower";
 import ScrollLine from "@/components/ScrollLine";
-import Projects from "@/components/Projects";
+import ProjectsSection from "@/components/projects/ProjectsSection";
 
 const Works = () => {
   return (
@@ -15,7 +15,7 @@ const Works = () => {
         <Navigation />
         
         {/* Projects Section */}
-        <Projects />
+        <ProjectsSection />
 
         <Footer />
       </main>

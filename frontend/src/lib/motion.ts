@@ -45,3 +45,15 @@ export const chipVariants: Variants = {
   hidden: { opacity: 0, scale: 0.8, y: 10 },
   visible: { opacity: 1, scale: 1, y: 0, transition: { duration: 0.5, ease: EASE } },
 };
+
+/** Project card: staggered by `custom` (position), 0.05s apart. */
+export const projectCardVariants: Variants = {
+  hidden: { opacity: 0, y: 32, scale: 0.98 },
+  visible: (i: number = 0) => ({
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { duration: 0.7, ease: EASE, delay: i * 0.05 },
+  }),
+  exit: { opacity: 0, scale: 0.96, transition: { duration: 0.35, ease: EASE } },
+};

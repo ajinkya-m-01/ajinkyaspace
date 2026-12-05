@@ -2,31 +2,73 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Ajinkya Mehetre — Full-Stack Developer & UI Designer | Pune, India</title>
-    <meta name="description" content="Ajinkya Mehetre is a Full-Stack Developer and UI Designer based in Pune, India. Specializing in React, Node.js, TypeScript and building clean, scalable digital experiences with the MERN stack." />
-    <meta name="author" content="Ajinkya Mehetre" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#121212" />
+    <title>%SITE_TITLE%</title>
+    <meta name="description" content="%SITE_DESCRIPTION%" />
+    <meta name="author" content="%SITE_NAME%" />
+    <link rel="canonical" href="%SITE_URL%/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&display=swap" /></noscript>
-    <link rel="preload" as="image" href="/src/assets/portrait-half-body.jpg" />
+
+    <!-- Hero portrait: preload the exact candidate the <picture> in Hero.tsx will pick for each breakpoint -->
+    <link rel="preload" as="image" type="image/webp" media="(min-width: 768px)" fetchpriority="high"
+      href="/images/hero/portrait-nobg-1024.webp"
+      imagesrcset="/images/hero/portrait-nobg-640.webp 640w, /images/hero/portrait-nobg-1024.webp 1024w"
+      imagesizes="55vw" />
+    <link rel="preload" as="image" type="image/webp" media="(max-width: 767px)" fetchpriority="high"
+      href="/images/hero/about-photo-853.webp"
+      imagesrcset="/images/hero/about-photo-480.webp 480w, /images/hero/about-photo-853.webp 853w"
+      imagesizes="100vw" />
 
     <!-- Open Graph -->
-    <meta property="og:title" content="Ajinkya Mehetre — Full-Stack Developer & UI Designer | Pune, India" />
-    <meta property="og:description" content="Ajinkya Mehetre is a Full-Stack Developer and UI Designer based in Pune, India. Specializing in React, Node.js, TypeScript and building clean, scalable digital experiences with the MERN stack." />
+    <meta property="og:site_name" content="%SITE_NAME%" />
+    <meta property="og:title" content="%SITE_TITLE%" />
+    <meta property="og:description" content="%SITE_DESCRIPTION%" />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://ajinkyaspace.online" />
-    <meta property="og:image" content="https://ajinkyaspace.online/og-image.png" />
+    <meta property="og:url" content="%SITE_URL%" />
+    <meta property="og:image" content="%SITE_URL%/og-image.png" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Ajinkya Mehetre — Full-Stack Developer & UI Designer | Pune, India" />
-    <meta name="twitter:image" content="https://ajinkyaspace.online/og-image.png" />
+    <meta name="twitter:title" content="%SITE_TITLE%" />
+    <meta name="twitter:description" content="%SITE_DESCRIPTION%" />
+    <meta name="twitter:image" content="%SITE_URL%/og-image.png" />
+
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"Person","name":"%SITE_NAME%","jobTitle":"%SITE_ROLE%","url":"%SITE_URL%","address":{"@type":"PostalAddress","addressLocality":"Pune","addressCountry":"IN"}}
+    </script>
+
+    <!-- Minimal critical CSS so the pre-JS content matches the dark theme (replaced as soon as React mounts) -->
+    <style>
+      html,body{margin:0;background:#121212;color:#fff}
+      #boot{min-height:100vh;min-height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 20px;font-family:Ubuntu,system-ui,-apple-system,sans-serif;font-weight:300}
+      #boot h1{margin:0;font-weight:300;letter-spacing:.04em;text-transform:uppercase;font-size:clamp(2rem,11vw,3.25rem);line-height:1.1}
+      #boot .role{margin:16px 0 0;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#999}
+      #boot .summary{max-width:34rem;margin:20px 0 0;color:#bbb;line-height:1.6;font-size:15px}
+      #boot nav{margin-top:20px;display:flex;gap:20px;flex-wrap:wrap;justify-content:center}
+      #boot a{color:#d4f534;text-decoration:none;font-size:14px;min-height:44px;display:inline-flex;align-items:center}
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Real, crawlable content. React replaces this on mount; crawlers and no-JS clients keep it. -->
+    <div id="root">
+      <div id="boot">
+        <h1>%SITE_NAME%</h1>
+        <p class="role">%SITE_ROLE% · %SITE_LOCATION%</p>
+        <p class="summary">%SITE_SUMMARY%</p>
+        <nav aria-label="Primary">
+          <a href="/about">About</a>
+          <a href="/works">Works</a>
+          <a href="/services">Services</a>
+          <a href="/contact">Contact</a>
+        </nav>
+      </div>
+    </div>
+    <noscript><p style="text-align:center;color:#999;font-family:system-ui,sans-serif;padding:16px">JavaScript is needed for the animated experience; the content above is the full introduction.</p></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

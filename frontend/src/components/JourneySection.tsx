@@ -88,7 +88,7 @@ const TimelineStep = ({ step, index }: TimelineStepProps) => {
 
   return (
     <motion.div
-      className="relative flex items-start gap-6 md:gap-8"
+      className="relative flex items-start gap-3 md:gap-8"
       initial={{ opacity: 0, y: 50 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-100px" }}
@@ -98,7 +98,7 @@ const TimelineStep = ({ step, index }: TimelineStepProps) => {
         {/* Vertical Line */}
         {index !== journeySteps.length - 1 && (
           <motion.div
-            className="absolute top-16 left-1/2 -translate-x-1/2 w-0.5 h-full bg-gradient-to-b from-accent-lime to-transparent"
+            className="absolute top-12 left-1/2 -translate-x-1/2 w-0.5 h-full bg-gradient-to-b from-accent-lime to-transparent"
             initial={{ scaleY: 0 }}
             whileInView={{ scaleY: 1 }}
             viewport={{ once: true }}
@@ -109,7 +109,7 @@ const TimelineStep = ({ step, index }: TimelineStepProps) => {
         
         {/* Icon Circle */}
         <motion.div
-          className="relative z-10 w-14 h-14 md:w-16 md:h-16 flex items-center justify-center bg-accent-lime/10 border-2 border-accent-lime rounded-full group-hover:bg-accent-lime/20 transition-colors duration-300"
+          className="relative z-10 w-11 h-11 md:w-16 md:h-16 flex items-center justify-center bg-accent-lime/10 border-2 border-accent-lime rounded-full group-hover:bg-accent-lime/20 transition-colors duration-300"
           whileHover={{ scale: 1.1, rotate: 360 }}
           transition={{ duration: 0.5 }}>
           <Icon className="w-6 h-6 md:w-7 md:h-7 text-accent-lime" />
@@ -118,11 +118,11 @@ const TimelineStep = ({ step, index }: TimelineStepProps) => {
 
       {/* Content Card */}
       <motion.div
-        className="group flex-1 bg-foreground/5 border border-foreground/10 p-6 md:p-8 hover:bg-foreground/10 hover:border-accent-lime/50 transition-all duration-300"
+        className="group flex-1 min-w-0 rounded-3xl bg-gradient-to-b from-foreground/[0.06] to-foreground/[0.02] border border-foreground/10 p-4 sm:p-6 md:p-8 shadow-[inset_0_1px_0_0_hsl(var(--foreground)/0.06)] hover:from-foreground/[0.09] hover:border-accent-lime/50 hover:shadow-[0_18px_44px_-24px_hsl(var(--accent-lime)/0.35),inset_0_1px_0_0_hsl(var(--foreground)/0.08)] transition-all duration-300"
         whileHover={{ x: isEven ? 5 : -5, y: -5 }}>
         {/* Phase Badge */}
         <motion.span
-          className="inline-block px-3 py-1 text-xs font-medium uppercase tracking-wider bg-accent-lime/20 text-accent-lime border border-accent-lime/30 mb-4"
+          className="inline-block rounded-full px-3.5 py-1 text-xs font-medium uppercase tracking-wider bg-accent-lime/20 text-accent-lime border border-accent-lime/30 mb-4"
           initial={{ opacity: 0, x: -20 }}
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true }}
@@ -142,7 +142,7 @@ const TimelineStep = ({ step, index }: TimelineStepProps) => {
 
         {/* Description */}
         <motion.p
-          className="text-sm md:text-base text-foreground/70 leading-relaxed mb-4"
+          className="text-base text-foreground/70 leading-relaxed mb-4"
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
@@ -160,7 +160,7 @@ const TimelineStep = ({ step, index }: TimelineStepProps) => {
           {step.technologies.map((tech, techIndex) => (
             <motion.span
               key={tech}
-              className="px-3 py-1 text-xs bg-foreground/10 text-foreground/80 border border-foreground/20 hover:border-accent-lime/50 transition-colors duration-200"
+              className="rounded-full px-3.5 py-1 text-xs bg-foreground/10 text-foreground/80 border border-foreground/20 hover:border-accent-lime/50 transition-colors duration-200"
               initial={{ opacity: 0, scale: 0.8 }}
               whileInView={{ opacity: 1, scale: 1 }}
               viewport={{ once: true }}
@@ -177,7 +177,7 @@ const TimelineStep = ({ step, index }: TimelineStepProps) => {
 
 const JourneySection = () => {
   return (
-    <section className="py-20 md:py-32 px-6 md:px-12 lg:px-20 xl:px-32 bg-background">
+    <section className="py-20 md:py-32 px-5 md:px-12 lg:px-20 xl:px-32 bg-background">
       <div className="w-full max-w-5xl mx-auto">
         {/* Header */}
         <div className="mb-16 md:mb-24">
